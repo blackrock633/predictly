@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/utils/supabase/server'
 
-const ADMIN_PASSCODE = 'noah633'
+const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || 'admin'
 
 function getAdminClient() {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -19,7 +19,7 @@ function getAdminClient() {
 async function checkAdmin() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  return user?.email === 'noah633@icloud.com'
+  return user?.email === process.env.ADMIN_EMAIL
 }
 
 export async function addCandidate(formData: FormData) {
@@ -83,6 +83,29 @@ export async function reviveCandidate(formData: FormData) {
     const { error } = await adminClient
       .from('candidates')
       .update({ is_alive: true })
+      .eq('id', candidateId)
+
+    if (error) return { error: error.message }
+  } catch (e: any) {
+    return { error: e.message }
+  }
+
+  revalidatePath('/', 'layout')
+  return { success: true }
+}
+
+export async function deleteCandidate(formData: FormData) {
+  const candidateId = formData.get('candidateId') as string
+  const passcode = formData.get('passcode') as string
+
+  if (!(await checkAdmin())) return { error: 'Unauthorized system access.' }
+  if (passcode !== ADMIN_PASSCODE) return { error: 'Invalid admin passcode' }
+
+  try {
+    const adminClient = getAdminClient()
+    const { error } = await adminClient
+      .from('candidates')
+      .delete()
       .eq('id', candidateId)
 
     if (error) return { error: error.message }

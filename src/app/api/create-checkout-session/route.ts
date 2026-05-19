@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { stripe } from '@/utils/stripe'
 import { createClient } from '@/utils/supabase/server'
+import { siteConfig } from '@/config/site'
 
 export async function POST(req: Request) {
   try {
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
           price_data: {
             currency: 'usd',
             product_data: {
-              name: 'BTHS Predictions Wallet Deposit',
+              name: `${siteConfig.name} Wallet Deposit`,
               description: 'Funds for your prediction market wallet',
             },
             unit_amount: amount,

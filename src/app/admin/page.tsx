@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/utils/supabase/client'
-import { addCandidate, eliminateCandidate, reviveCandidate, resolveMarket } from './actions'
+import { addCandidate, eliminateCandidate, reviveCandidate, resolveMarket, deleteCandidate } from './actions'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import Link from 'next/link'
 
@@ -24,7 +24,7 @@ export default function AdminDashboard() {
    useEffect(() => {
     const checkAuth = async () => {
       const { data: { user } } = await supabase.auth.getUser()
-      if (user?.email === 'noah633@icloud.com') {
+      if (user?.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
         setIsAuthorized(true)
         fetchCandidates()
       } else {
@@ -367,13 +367,26 @@ export default function AdminDashboard() {
                       )}
                       
                       {!candidate.is_alive && !candidate.is_winner && (
-                        <button 
-                          disabled={actionLoading}
-                          onClick={() => handleAction(reviveCandidate, candidate.id)}
-                          className="font-mono text-[10px] uppercase tracking-wider px-3 py-1.5 rounded bg-transparent border border-[rgba(255,255,255,0.2)] text-[#9CA0AA] hover:bg-[rgba(255,255,255,0.1)] hover:text-white transition-colors disabled:opacity-50"
-                        >
-                          Revive (Undo)
-                        </button>
+                        <>
+                          <button 
+                            disabled={actionLoading}
+                            onClick={() => handleAction(reviveCandidate, candidate.id)}
+                            className="font-mono text-[10px] uppercase tracking-wider px-3 py-1.5 rounded bg-transparent border border-[rgba(255,255,255,0.2)] text-[#9CA0AA] hover:bg-[rgba(255,255,255,0.1)] hover:text-white transition-colors disabled:opacity-50"
+                          >
+                            Revive (Undo)
+                          </button>
+                          <button 
+                            disabled={actionLoading}
+                            onClick={() => {
+                              if(confirm(`WARNING: Deleting ${candidate.displayName} will remove them from the database completely. Proceed?`)) {
+                                handleAction(deleteCandidate, candidate.id)
+                              }
+                            }}
+                            className="font-mono text-[10px] uppercase tracking-wider px-3 py-1.5 rounded bg-red-900/40 text-red-400 hover:bg-red-600 hover:text-white transition-colors border border-red-500/20 disabled:opacity-50 ml-2"
+                          >
+                            Delete
+                          </button>
+                        </>
                       )}
                     </td>
                   </tr>
